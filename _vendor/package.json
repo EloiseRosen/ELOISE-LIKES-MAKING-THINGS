@@ -1,0 +1,10 @@
+{
+  "name": "site-assets",
+  "private": true,
+  "scripts": {
+    "vendor": "sh vendor.sh"
+  },
+  "dependencies": {
+    "lightbox2": "2.11.4"
+  }
+}
