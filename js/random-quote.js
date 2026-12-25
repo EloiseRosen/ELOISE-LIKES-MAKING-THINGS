@@ -25,6 +25,6 @@ window.onload = function() {
   const idx = Math.floor(Math.random() * QUOTE_AND_AUTHOR.length);
   const quote = QUOTE_AND_AUTHOR[idx][0];
   const author = QUOTE_AND_AUTHOR[idx][1].padEnd(16, '\u00A0'); // using non-space whitespace due to CSS float
-  document.getElementById("quote-text").innerHTML = quote;
-  document.getElementById("quote-author").innerHTML = author;
+  document.getElementById("quote-text").textContent = quote;
+  document.getElementById("quote-author").textContent = author;
 }

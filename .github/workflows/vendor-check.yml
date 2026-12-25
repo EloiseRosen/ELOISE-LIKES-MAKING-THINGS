@@ -21,6 +21,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check scripts on published pages
+        run: python3 .github/check_scripts.py
+
       - name: Rebuild the served Lightbox files from the lockfile
         working-directory: _vendor
         run: npm run vendor
