@@ -1,0 +1,63 @@
+name: Weekly npm audit
+
+on:
+  schedule:
+    - cron: "34 15 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /_vendor/package.json
+            /_vendor/package-lock.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Audit locked dependencies including build tools
+        working-directory: _vendor
+        shell: bash
+        run: |
+          # No install or project scripts. Keep advisory details out of public logs.
+          test -f package.json && test -f package-lock.json || {
+            echo "::error::Missing package.json or package-lock.json"
+            exit 1
+          }
+          # Alert if the repository gains a lockfile outside this workflow.
+          if [[ $(git ls-files -- ':(top,glob)**/package-lock.json' | wc -l) -ne 1 ]]; then
+            echo "::error::The number of npm lockfiles changed. Review this workflow's audit paths."
+            exit 1
+          fi
+          npm audit --package-lock-only --ignore-scripts --include=dev --include=optional --include=peer --audit-level=low --silent --json |
+            node -e '
+              let report
+              try {
+                report = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+              } catch {
+                console.error("::error::Could not read the npm audit report.")
+                process.exit(1)
+              }
+              const counts = report?.metadata?.vulnerabilities
+              if (!Number.isInteger(counts?.total) || report.error || !report.vulnerabilities ||
+                  Object.keys(report.vulnerabilities).length !== counts.total) {
+                console.error("::error::npm audit did not return a complete report.")
+                process.exit(1)
+              }
+              console.log("Affected packages by severity", counts)
+              if (counts.total > 0) {
+                console.error("::error::Run npm audit --package-lock-only --ignore-scripts locally in this directory to review findings.")
+                process.exit(1)
+              }
+            '
